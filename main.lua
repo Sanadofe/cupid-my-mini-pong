@@ -1,3 +1,21 @@
+function makeBeep(frequency, duration)
+ local sampleRate = 44100
+   local soundData = love.sound.newSoundData(
+     math.floor(sampleRate * duration),
+     sampleRate,
+     16,
+     1
+   )
+
+ for i = 0, soundData:getSampleCount() - 1 do
+     local t = i / sampleRate
+     local sample = math.sin(2 * math.pi * frequency * t)
+     soundData:setSample(i, sample * 0.3)
+   end
+
+   return love.audio.newSource(soundData, "static")
+  end
+
 function love.load()
   love.window.setMode(800,600)
   love.window.setTitle("Mini Pong")
@@ -5,120 +23,146 @@ function love.load()
   gameOver = false
   winner = ""
 
-  player = { 
+  player = {
     x = 30,
     y = 250,
-    width = 15, 
-    height = 100, 
+    width = 15,
+    height = 100,
     speed = 400
-  } 
+  }
 
-  computer = { 
-    x = 755, 
+  computer = {
+    x = 755,
     y = 250,
-    width = 15, 
+    width = 15,
     height = 100
   }
 
-  player.score = 0 
+  player.score = 0
   computer.score = 0
-  
-ball = { 
-  x = 400, 
-  y = 300, 
-  size = 15, 
-  speedX = 300, 
-  speedY = 200, 
+
+ball = {
+  x = 400,
+  y = 300,
+  size = 15,
+  speedX = 300,
+  speedY = 200,
   }
-end 
+
+  paddleSound = makeBeep (600,0.08)
+  wallSound = makeBeep (350, 0.08)
+  scoreSound = makeBeep (800,0.2)
+
+end
 
 function love.update(dt)
 
-  if gameOver then 
+  if gameOver then
     return
   end
-  
-  if love.keyboard.isDown("w") then 
-    player.y = player.y - player.speed * dt 
-  end 
 
-  if love.keyboard.isDown("s") then 
+  if love.keyboard.isDown("w") then
+    player.y = player.y - player.speed * dt
+  end
+
+  if love.keyboard.isDown("s") then
     player.y = player.y + player.speed *(dt)
   end
 
-  if player.y <0 then 
-    player.y = 0 
-  end 
+  if player.y <0 then
+    player.y = 0
+  end
 
-  if player.y + player.height > 600 then 
+  if player.y + player.height > 600 then
     player.y = 600 - player.height
-  end 
+  end
 
 if computer.y + computer.height / 2 < ball.y -40 then
-    computer.y = computer.y + 180 * dt 
-  end 
+    computer.y = computer.y + 180 * dt
+  end
 
-  if computer.y + computer.height / 2 > ball.y + 40 then 
-    computer.y = computer.y -180 * dt 
-  end  
+  if computer.y + computer.height / 2 > ball.y + 40 then
+    computer.y = computer.y -180 * dt
+  end
 
-  if computer.y < 0 then 
-    computer.y = 0 
-  end 
+  if computer.y < 0 then
+    computer.y = 0
+  end
 
-  if computer.y + computer.height > 600 then 
+  if computer.y + computer.height > 600 then
     computer.y = 600 - computer.height
-  end 
+  end
 
-  
-  ball.x = ball.x + ball.speedX * dt 
+
+  ball.x = ball.x + ball.speedX * dt
   ball.y = ball.y + ball.speedY * dt
 
-  if ball.x + ball.size < 0  then 
-    computer.score = computer.score + 1 
+  if ball.x + ball.size < 0  then
+    computer.score = computer.score + 1
     ball.x = 400
     ball.y = 300
     ball.speedX = -300
     ball.speedY = love.math.random(-200,200)
-  end 
+
+    scoreSound:stop()
+    scoreSound:play()
+  end
 
   if ball.x > 800 then
-    player.score = player.score + 1 
+    player.score = player.score + 1
     ball.x = 400
     ball.y = 300
     ball.speedX = 300
     ball.speedY = love.math.random(-200,200)
+
+    scoreSound:stop()
+    scoreSound:play()
   end
 
-if player.score >= winningScore then 
+if player.score >= winningScore then
     gameOver = true
     winner = "YOU WIN!"
   end
 
-  if computer.score >= winningScore then 
-    gameOver = true 
+  if computer.score >= winningScore then
+    gameOver = true
     winner = "COMPUTER WINS!"
-  end 
+  end
 
-  
 
-  if ball.y <=0 or ball.y >= 600 - ball.size then 
+
+  if ball.y <=0 or ball.y >= 600 - ball.size then
     ball.speedY = -ball.speedY
-  end
-if ball.x <= player.x + player.width and 
-      ball.y + ball.size >= player.y and 
-      ball.y <= player.y + player.height then 
-
-      ball.speedX = -ball.speedX
+    wallSound:stop()
+    wallSound:play()
   end
 
-if ball.x + ball.size >= computer.x and 
-    ball.y + ball.size >= computer.y and 
-    ball.y <= computer.y + computer.height then
+if ball.speedX < 0 and
+   ball.x <= player.x + player.width and
+   ball.x + ball.size >= player.x and
+   ball.y + ball.size >= player.y and
+   ball.y <= player.y + player.height then
 
+    ball.x = player.x + player.width
     ball.speedX = -ball.speedX
-  end 
-end 
+
+    paddleSound:stop()
+    paddleSound:play()
+end
+
+if ball.speedX > 0 and
+   ball.x + ball.size >= computer.x and
+   ball.x <= computer.x + computer.width and
+   ball.y + ball.size >= computer.y and
+   ball.y <= computer.y + computer.height then
+
+    ball.x = computer.x - ball.size
+    ball.speedX = -ball.speedX
+
+    paddleSound:stop()
+    paddleSound:play()
+end
+end
 
 function love.keypressed(key)
 
@@ -149,18 +193,20 @@ end
     love.graphics.print(computer.score, 500, 100)
     love.graphics.printf("MINI PONG", 0, 50, 800, "center")
 
+    love.graphics.rectangle("fill", 398, 0, 4, 600)
+
     love.graphics.rectangle("fill", player.x, player.y, player.width, player.height)
     love.graphics.rectangle("fill", computer.x, computer.y, computer.width, computer.height)
 
     love.graphics.rectangle("fill", ball.x, ball.y, ball.size, ball.size)
 
-  if gameOver then 
+  if gameOver then
     love.graphics.setColor(1,1,1)
 
     love.graphics.printf(winner, 0, 250, 800, "center")
 
     love.graphics.printf("PRESS R TO RESTART", 0, 200, 800, "center")
-  end 
-  
-  end 
-  
+  end
+
+  end
+
