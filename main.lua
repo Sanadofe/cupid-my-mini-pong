@@ -37,8 +37,14 @@ function love.load()
     x = 755,
     y = 250,
     width = 15,
-    height = 100
+    height = 100,
+    speed = 230,
+    reaction = 0.15,
   }
+
+  computer.reactionTimer = 0 
+  computer.targetY = 300
+  
 
   player.score = 0
   computer.score = 0
@@ -79,30 +85,33 @@ function love.update(dt)
     player.y = 600 - player.height
   end
   
-local computerCentre = computer.y + computer.height / 2
-local target = ball.y + ball.size / 2
+computer.reactionTimer = computer.reactionTimer - dt
 
--- Only track the ball when it is coming towards the computer
-if ball.speedX > 0 then
+if computer.reactionTimer <= 0 then
 
-    if computerCentre < target - 65 then
-        computer.y = computer.y + 150 * dt
-    end
+    computer.reactionTimer = 0.25
 
-    if computerCentre > target + 65 then
-        computer.y = computer.y - 150 * dt
+    if ball.speedX > 0 then
+        local timeToReach = (computer.x - ball.x) / ball.speedX
+
+        computer.targetY = ball.y + ball.size / 2 + ball.speedY * timeToReach
+
+        computer.targetY = computer.targetY + love.math.random(-150, 150)
+    else
+        computer.targetY = 300
     end
 
 end
 
-  if computer.y < 0 then
-    computer.y = 0
-  end
+local computerCentre = computer.y + computer.height / 2
+local difference = computer.targetY - computerCentre
 
-  if computer.y + computer.height > 600 then
-    computer.y = 600 - computer.height
-  end
+if math.abs(difference) > 35 then
+    local direction = difference / math.abs(difference)
+    computer.y = computer.y + direction * computer.speed * dt
+end
 
+computer.y = math.max(0, math.min(600 - computer.height, computer.y))
 
   ball.x = ball.x + ball.speedX * dt
   ball.y = ball.y + ball.speedY * dt
@@ -156,8 +165,13 @@ if ball.speedX < 0 and
    ball.y <= player.y + player.height then
 
     ball.x = player.x + player.width
-    ball.speedX = -ball.speedX
 
+    local hitPosition = (ball.y + ball.size / 2) - (player.y + player.height / 2)
+    local normalizedHit = hitPosition / (player.height / 2)
+
+    ball.speedX = math.abs(ball.speedX)
+    ball.speedY = normalizedHit * 350 
+    
     paddleSound:stop()
     paddleSound:play()
 end
@@ -169,12 +183,17 @@ if ball.speedX > 0 and
    ball.y <= computer.y + computer.height then
 
     ball.x = computer.x - ball.size
-    ball.speedX = -ball.speedX
 
+    local hitPosition = (ball.y + ball.size / 2) - (computer.y + computer.height / 2)
+    local normalizedHit = hitPosition / (computer.height / 2)
+
+    ball.speedX = -math.abs(ball.speedX)
+    ball.speedY = normalizedHit * 350 
+    
     paddleSound:stop()
     paddleSound:play()
 end
-end
+end 
 
 function love.keypressed(key)
 
@@ -209,10 +228,9 @@ if key == "return" and gameState == "menu" then
 end
 
   function love.draw()
-    love.graphics.clear(0.05, 0.05, 0.08)
+    love.graphics.clear(0.025, 0.035, 0.07)
     love.graphics.setColor(1, 1, 1)
 
-    -- MAIN MENU
     if gameState == "menu" then
         love.graphics.printf("MINI PONG", 0, 180, 800, "center")
         love.graphics.printf("PRESS ENTER TO PLAY", 0, 280, 800, "center")
@@ -220,25 +238,37 @@ end
         return
     end
 
-    -- GAME DISPLAY
-    love.graphics.print(player.score, 300, 100)
-    love.graphics.print(computer.score, 500, 100)
-    love.graphics.printf("MINI PONG", 0, 50, 800, "center")
+  love.graphics.setColor(1,1,1)
+   love.graphics.print(player.score, 300, 100)
+   love.graphics.print(computer.score, 500, 100)
+   love.graphics.printf("MINI PONG", 0, 50, 800, "center")
 
-    love.graphics.rectangle("fill", 398, 0, 4, 600)
+   love.graphics.setColor(0.15, 0.03, 0.45)
+  for y = 0, 600, 25 do 
+    love.graphics.rectangle("fill", 398, y, 4, 12)
+  end 
 
-    love.graphics.rectangle("fill", player.x, player.y, player.width, player.height)
-    love.graphics.rectangle("fill", computer.x, computer.y, computer.width, computer.height)
+   love.graphics.setColor(0.2, 0.85, 1)
+   love.graphics.rectangle("fill", player.x, player.y, player.width, player.height)
 
-    love.graphics.rectangle("fill", ball.x, ball.y, ball.size, ball.size)
+   love.graphics.setColor(0.45, 0.65, 1)
+   love.graphics.rectangle ("fill", computer.x, computer.y, computer.width, computer.height)
 
-    -- PAUSE SCREEN
+   love.graphics.setColor(0.2, 0.9, 1)
+   love.graphics.circle( 
+     "fill", 
+    ball.x + ball.size / 2,
+    ball.y + ball.size / 2,
+    ball.size / 2 
+  )
+  
+
+
     if paused and gameState == "playing" then
         love.graphics.printf("PAUSED", 0, 250, 800, "center")
         love.graphics.printf("PRESS SPACE TO RESUME", 0, 300, 800, "center")
     end
 
-    -- GAME OVER SCREEN
     if gameState == "gameover" then
         love.graphics.printf(winner, 0, 250, 800, "center")
         love.graphics.printf("PRESS R TO RESTART", 0, 300, 800, "center")
