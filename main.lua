@@ -22,7 +22,9 @@ function love.load()
   winningScore = 5
   gameOver = false
   winner = ""
-
+  gameState = "menu"
+  paused = false 
+  
   player = {
     x = 30,
     y = 250,
@@ -57,9 +59,9 @@ end
 
 function love.update(dt)
 
-  if gameOver then
-    return
-  end
+  if gameState ~= "playing" or paused then 
+    return 
+  end 
 
   if love.keyboard.isDown("w") then
     player.y = player.y - player.speed * dt
@@ -72,18 +74,26 @@ function love.update(dt)
   if player.y <0 then
     player.y = 0
   end
-
+  
   if player.y + player.height > 600 then
     player.y = 600 - player.height
   end
+  
+local computerCentre = computer.y + computer.height / 2
+local target = ball.y + ball.size / 2
 
-if computer.y + computer.height / 2 < ball.y -40 then
-    computer.y = computer.y + 180 * dt
-  end
+-- Only track the ball when it is coming towards the computer
+if ball.speedX > 0 then
 
-  if computer.y + computer.height / 2 > ball.y + 40 then
-    computer.y = computer.y -180 * dt
-  end
+    if computerCentre < target - 65 then
+        computer.y = computer.y + 150 * dt
+    end
+
+    if computerCentre > target + 65 then
+        computer.y = computer.y - 150 * dt
+    end
+
+end
 
   if computer.y < 0 then
     computer.y = 0
@@ -121,11 +131,13 @@ if computer.y + computer.height / 2 < ball.y -40 then
 
 if player.score >= winningScore then
     gameOver = true
+    gameState = "gameover"
     winner = "YOU WIN!"
   end
 
   if computer.score >= winningScore then
     gameOver = true
+    gameState = "gameover"
     winner = "COMPUTER WINS!"
   end
 
@@ -166,7 +178,11 @@ end
 
 function love.keypressed(key)
 
-    if key == "r" and gameOver then
+if key == "return" and gameState == "menu" then 
+    gameState = "playing" 
+  end 
+
+    if key == "r" and gameState == "gameover" then 
 
         player.score = 0
         computer.score = 0
@@ -180,15 +196,31 @@ function love.keypressed(key)
         player.y = 250
         computer.y = 250
 
+        gameState = "playing" 
         gameOver = false
         winner = ""
-
+        paused = false
     end
+
+  if key == "space" and gameState == "playing" then
+    paused = not paused
+  end 
+  
 end
 
   function love.draw()
     love.graphics.clear(0.05, 0.05, 0.08)
-    love.graphics.setColor(1,1,1)
+    love.graphics.setColor(1, 1, 1)
+
+    -- MAIN MENU
+    if gameState == "menu" then
+        love.graphics.printf("MINI PONG", 0, 180, 800, "center")
+        love.graphics.printf("PRESS ENTER TO PLAY", 0, 280, 800, "center")
+        love.graphics.printf("W / S TO MOVE", 0, 340, 800, "center")
+        return
+    end
+
+    -- GAME DISPLAY
     love.graphics.print(player.score, 300, 100)
     love.graphics.print(computer.score, 500, 100)
     love.graphics.printf("MINI PONG", 0, 50, 800, "center")
@@ -200,13 +232,15 @@ end
 
     love.graphics.rectangle("fill", ball.x, ball.y, ball.size, ball.size)
 
-  if gameOver then
-    love.graphics.setColor(1,1,1)
+    -- PAUSE SCREEN
+    if paused and gameState == "playing" then
+        love.graphics.printf("PAUSED", 0, 250, 800, "center")
+        love.graphics.printf("PRESS SPACE TO RESUME", 0, 300, 800, "center")
+    end
 
-    love.graphics.printf(winner, 0, 250, 800, "center")
-
-    love.graphics.printf("PRESS R TO RESTART", 0, 200, 800, "center")
-  end
-
-  end
-
+    -- GAME OVER SCREEN
+    if gameState == "gameover" then
+        love.graphics.printf(winner, 0, 250, 800, "center")
+        love.graphics.printf("PRESS R TO RESTART", 0, 300, 800, "center")
+    end
+end
