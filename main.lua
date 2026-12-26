@@ -18,7 +18,7 @@ function makeBeep(frequency, duration)
 
 function love.load()
   love.window.setMode(800,600)
-  love.window.setTitle("Mini Pong")
+  love.window.setTitle("RETRO PADDLE")
   winningScore = 5
   gameOver = false
   winner = ""
@@ -263,7 +263,7 @@ end
 --main title 
     love.graphics.setFont(titleFont)
     love.graphics.setColor(0.690, 0.149, 1.0, 1)
-    love.graphics.printf("MINI PONG", 0, 200, 800, "center")
+    love.graphics.printf("RETRO PADDLE", 0, 200, 800, "center")
 
 -- accent lines
     love.graphics.setColor(1, 0.65, 0)
@@ -292,7 +292,7 @@ end
    love.graphics.print(computer.score, 500, 100)
 
    love.graphics.setFont(titleFont)
-   love.graphics.printf("MINI PONG", 0, 50, 800, "center")
+   love.graphics.printf("RETRO PADDLE", 15, 50, 800, "center")
 
    love.graphics.setColor(1, 1, 1, 1)
   for y = 0, 600, 25 do
