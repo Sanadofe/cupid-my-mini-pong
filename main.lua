@@ -23,8 +23,8 @@ function love.load()
   gameOver = false
   winner = ""
   gameState = "menu"
-  paused = false 
-  
+  paused = false
+
   player = {
     x = 30,
     y = 250,
@@ -42,9 +42,9 @@ function love.load()
     reaction = 0.15,
   }
 
-  computer.reactionTimer = 0 
+  computer.reactionTimer = 0
   computer.targetY = 300
-  
+
 
   player.score = 0
   computer.score = 0
@@ -57,6 +57,14 @@ ball = {
   speedY = 200,
   }
 
+  ballTrail = {}
+  trailTimer = 0
+
+ titleFont = love.graphics.newFont("PressStart2P-Regular (1).ttf", 30)
+ uiFont = love.graphics.newFont("PressStart2P-Regular (1).ttf", 15)
+ smallFont = love.graphics.newFont("PressStart2P-Regular (1).ttf", 10)
+
+
   paddleSound = makeBeep (600,0.08)
   wallSound = makeBeep (350, 0.08)
   scoreSound = makeBeep (800,0.2)
@@ -65,9 +73,9 @@ end
 
 function love.update(dt)
 
-  if gameState ~= "playing" or paused then 
-    return 
-  end 
+  if gameState ~= "playing" or paused then
+    return
+  end
 
   if love.keyboard.isDown("w") then
     player.y = player.y - player.speed * dt
@@ -80,11 +88,11 @@ function love.update(dt)
   if player.y <0 then
     player.y = 0
   end
-  
+
   if player.y + player.height > 600 then
     player.y = 600 - player.height
   end
-  
+
 computer.reactionTimer = computer.reactionTimer - dt
 
 if computer.reactionTimer <= 0 then
@@ -116,12 +124,29 @@ computer.y = math.max(0, math.min(600 - computer.height, computer.y))
   ball.x = ball.x + ball.speedX * dt
   ball.y = ball.y + ball.speedY * dt
 
+  trailTimer = trailTimer + dt
+
+  if trailTimer >= 0.25 then
+    trailTimer = 0
+
+    table.insert(ballTrail, {
+        x = ball.x + ball.size / 2,
+        y = ball.y + ball.size / 2
+      })
+
+    if #ballTrail > 15 then
+      table.remove(ballTrail, 1)
+    end
+  end
+
   if ball.x + ball.size < 0  then
     computer.score = computer.score + 1
     ball.x = 400
     ball.y = 300
     ball.speedX = -300
-    ball.speedY = love.math.random(-200,200)
+    ball.speedY = love.math.random(-200,200) 
+    ballTrail = {} 
+    trailTimer = 0
 
     scoreSound:stop()
     scoreSound:play()
@@ -133,6 +158,8 @@ computer.y = math.max(0, math.min(600 - computer.height, computer.y))
     ball.y = 300
     ball.speedX = 300
     ball.speedY = love.math.random(-200,200)
+    ballTrail = {}
+    trailTimer = 0
 
     scoreSound:stop()
     scoreSound:play()
@@ -170,8 +197,8 @@ if ball.speedX < 0 and
     local normalizedHit = hitPosition / (player.height / 2)
 
     ball.speedX = math.abs(ball.speedX)
-    ball.speedY = normalizedHit * 350 
-    
+    ball.speedY = normalizedHit * 350
+
     paddleSound:stop()
     paddleSound:play()
 end
@@ -188,20 +215,20 @@ if ball.speedX > 0 and
     local normalizedHit = hitPosition / (computer.height / 2)
 
     ball.speedX = -math.abs(ball.speedX)
-    ball.speedY = normalizedHit * 350 
-    
+    ball.speedY = normalizedHit * 350
+
     paddleSound:stop()
     paddleSound:play()
 end
-end 
+end
 
 function love.keypressed(key)
 
-if key == "return" and gameState == "menu" then 
-    gameState = "playing" 
-  end 
+if key == "return" and gameState == "menu" then
+    gameState = "playing"
+  end
 
-    if key == "r" and gameState == "gameover" then 
+    if key == "r" and gameState == "gameover" then
 
         player.score = 0
         computer.score = 0
@@ -215,7 +242,7 @@ if key == "return" and gameState == "menu" then
         player.y = 250
         computer.y = 250
 
-        gameState = "playing" 
+        gameState = "playing"
         gameOver = false
         winner = ""
         paused = false
@@ -223,8 +250,8 @@ if key == "return" and gameState == "menu" then
 
   if key == "space" and gameState == "playing" then
     paused = not paused
-  end 
-  
+  end
+
 end
 
   function love.draw()
@@ -232,37 +259,66 @@ end
     love.graphics.setColor(1, 1, 1)
 
     if gameState == "menu" then
-        love.graphics.printf("MINI PONG", 0, 180, 800, "center")
-        love.graphics.printf("PRESS ENTER TO PLAY", 0, 280, 800, "center")
-        love.graphics.printf("W / S TO MOVE", 0, 340, 800, "center")
-        return
-    end
+    
+--main title 
+    love.graphics.setFont(titleFont)
+    love.graphics.setColor(0.690, 0.149, 1.0, 1)
+    love.graphics.printf("MINI PONG", 0, 200, 800, "center")
 
-  love.graphics.setColor(1,1,1)
-   love.graphics.print(player.score, 300, 100)
-   love.graphics.print(computer.score, 500, 100)
-   love.graphics.printf("MINI PONG", 0, 50, 800, "center")
+-- accent lines
+    love.graphics.setColor(1, 0.65, 0)
+    love.graphics.rectangle("fill", 250, 245, 300, 3)
 
-   love.graphics.setColor(0.15, 0.03, 0.45)
-  for y = 0, 600, 25 do 
-    love.graphics.rectangle("fill", 398, y, 4, 12)
+--start game panel 
+    love.graphics.setColor(0.1,0.12,0.2) 
+    love.graphics.rectangle("fill", 200, 290, 400, 85) 
+
+    love.graphics.setColor(1, 1, 1) 
+    love.graphics.setFont(uiFont) 
+    love.graphics.printf("PRESS ENTER TO PLAY", 200, 325, 400, "center")
+
+-- controls
+    love.graphics.setFont(smallFont)
+    love.graphics.setColor(0.65, 0.65, 0.75) 
+    love.graphics.printf("W / S - MOVE", 0, 440 , 800, "center") 
+    love.graphics.printf("SPACE - PAUSE", 0, 470, 800, "center")
+
+    return 
   end 
 
-   love.graphics.setColor(0.2, 0.85, 1)
-   love.graphics.rectangle("fill", player.x, player.y, player.width, player.height)
+   love.graphics.setFont(uiFont)
+   love.graphics.setColor(1,1,1)
+   love.graphics.print(player.score, 300, 100)
+   love.graphics.print(computer.score, 500, 100)
 
-   love.graphics.setColor(0.45, 0.65, 1)
-   love.graphics.rectangle ("fill", computer.x, computer.y, computer.width, computer.height)
+   love.graphics.setFont(titleFont)
+   love.graphics.printf("MINI PONG", 0, 50, 800, "center")
 
-   love.graphics.setColor(0.2, 0.9, 1)
-   love.graphics.circle( 
-     "fill", 
+   love.graphics.setColor(1, 1, 1, 1)
+  for y = 0, 600, 25 do
+    love.graphics.rectangle("fill", 398, y, 4, 12)
+  end
+
+   for i, point in ipairs(ballTrail) do
+    local alpha = i / #ballTrail
+
+    love.graphics.setColor(0.1, 0.7, 1, alpha * 0.4)
+    love.graphics.circle("fill", point.x, point.y, 4)
+  end
+
+  love.graphics.setColor(0.690, 0.149, 1.0, 1)
+  love.graphics.rectangle("fill", player.x, player.y, player.width, player.height)
+
+  love.graphics.setColor(1, 0.647, 0, 1)
+  love.graphics.rectangle("fill", computer.x, computer.y, computer.width, computer.height)
+
+  
+  love.graphics.setColor(0.2, 0.9, 1)
+  love.graphics.circle("fill",
     ball.x + ball.size / 2,
     ball.y + ball.size / 2,
-    ball.size / 2 
+    ball.size / 2
   )
-  
-
 
     if paused and gameState == "playing" then
         love.graphics.printf("PAUSED", 0, 250, 800, "center")
